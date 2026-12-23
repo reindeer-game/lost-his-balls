@@ -280,6 +280,14 @@ let hudKey = ''; function hud(force) {
 
 // ---- screens ----
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// Anonymous play counts, only where the page names a stats address. Opening the game once with
+// #dont-count-me at the end of the address leaves this browser out; #count-me puts it back.
+const STATS = document.querySelector('meta[name="game-stats"]')?.content || '';
+if (location.hash === '#dont-count-me') { store.quiet = 1; save(); } else if (location.hash === '#count-me') { delete store.quiet; save(); }
+function track(p, more) { if (!STATS || store.quiet) return; const u = STATS + '?' + new URLSearchParams({ p, rnd: Math.random().toString(36).slice(2, 8), ...(more || { e: 'true' }) }); try { if (!navigator.sendBeacon?.(u)) new Image().src = u; } catch { } }
+const lvSlug = i => `${i + 1}-${LEVELS[i].name.normalize('NFD').replace(/[^\w ]/g, '').toLowerCase().replace(/ /g, '-')}`;
+track(location.pathname, { t: 'Game opened', r: document.referrer, s: `${innerWidth},${innerHeight},${devicePixelRatio || 1}` });
+
 // Sharing: plain links, so nothing is loaded from any social network until someone clicks.
 // The address drops ?tracking bits, and a copy opened from a folder never shares its file path.
 function gameUrl() { const m = document.querySelector('meta[name="game-url"]').content.trim(); return m || (/^https?:$/.test(location.protocol) ? location.origin + location.pathname.replace(/index\.html$/, '') : ''); }
@@ -287,6 +295,7 @@ function shareBar(el, text) {
   const u = gameUrl(), e = encodeURIComponent, both = u ? text + ' ' + u : text, a = (c, n, h) => `<a class="${c}" href="${esc(h)}" target="_blank" rel="noopener noreferrer">${n}</a>`;
   el.classList.toggle('nat', !!navigator.share); // small phones then find Telegram and X under More
   el.innerHTML = `<b>${esc(S('shareT'))}</b>` + a('wa', 'WhatsApp', 'https://wa.me/?text=' + e(both)) + (u ? a('tg', 'Telegram', `https://t.me/share/url?url=${e(u)}&text=${e(text)}`) + a('fb', 'Facebook', 'https://www.facebook.com/sharer/sharer.php?u=' + e(u)) : '') + a('x', 'X', `https://x.com/intent/post?text=${e(text)}${u ? '&url=' + e(u) : ''}`) + `<button class="cp" type="button">${esc(S('copy'))}</button>` + (navigator.share ? `<button class="mo" type="button">${esc(S('more'))}</button>` : '');
+  el.onclick = e => { const b = e.target.closest('a,button'); if (b) track('share-' + ({ wa: 'whatsapp', tg: 'telegram', fb: 'facebook', x: 'x', cp: 'copy-link', mo: 'more' }[b.className])); };
   const cp = el.querySelector('.cp'), mo = el.querySelector('.mo');
   cp.onclick = async () => { let ok = true; try { await navigator.clipboard.writeText(u || text); } catch { const t = document.createElement('textarea'); t.value = u || text; el.append(t); t.select(); try { ok = document.execCommand('copy'); } catch { ok = false; } t.remove(); } cp.textContent = S(ok ? 'copied' : 'copyNo'); setTimeout(() => cp.textContent = S('copy'), 1800); };
   if (mo) mo.onclick = () => navigator.share(u ? { title: S('title'), text, url: u } : { title: S('title'), text }).catch(() => { });
@@ -294,11 +303,11 @@ function shareBar(el, text) {
 function winShare(text) { if (!$('share')) return; const d = document.createElement('div'); d.className = 'share'; $('card').firstElementChild.append(d); shareBar(d, text); }
 function card(html, btns, wide) { const c = $('card'); c.className = wide ? 'wide' : ''; c.firstElementChild.innerHTML = html + `<div class="row">${btns.map((b, i) => `<button class="${i ? 'alt' : 'go'}">${esc(b[0])}</button>`).join('')}</div>`; c.querySelectorAll('.row button').forEach((b, i) => b.onclick = () => { c.hidden = true; btns[i][1](); }); c.hidden = false; c.querySelector('.go').focus({ preventScroll: true }); c.scrollTop = 0; }
 const starRow = n => `<div class="stars" role="img" aria-label="${n}/3">${'★'.repeat(n)}${'☆'.repeat(3 - n)}</div>`;
-function brief(i) { Snd.start(); Snd.hurry = false; newGame(i); mode = 'brief'; const [n, j, tw] = lvText(i), L = LEVELS[i]; card(`<h2>${esc(n)}</h2><p>${esc(j)}</p><p><b>${esc(S('need')(L.balls, L.time))}</b> ${esc(tw)}</p>${CB ? `<p>${esc(S('night'))}</p>` : ''}`, [[S('go'), () => { mode = 'play'; document.activeElement?.blur(); }], [S('back'), menu]]); }
+function brief(i) { Snd.start(); Snd.hurry = false; newGame(i); mode = 'brief'; const [n, j, tw] = lvText(i), L = LEVELS[i]; card(`<h2>${esc(n)}</h2><p>${esc(j)}</p><p><b>${esc(S('need')(L.balls, L.time))}</b> ${esc(tw)}</p>${CB ? `<p>${esc(S('night'))}</p>` : ''}`, [[S('go'), () => { mode = 'play'; track('start-' + lvSlug(i)); document.activeElement?.blur(); }], [S('back'), menu]]); }
 function menu() { mode = 'title'; G = null; Snd.hurry = false; $('hud').hidden = true; $('card').hidden = true; $('title').hidden = false; CB = $('cb').checked; labels(); }
 function pause() { if (mode !== 'play') return; mode = 'pause'; for (const k in keys) keys[k] = 0; stick.id = null; stick.dx = stick.dy = 0; card(`<h2>${esc(S('paused'))}</h2><p>${esc(S('pausedP'))}</p>`, [[S('resume'), () => { mode = 'play'; document.activeElement?.blur(); }], [S('again'), () => brief(G.i)], [S('back'), menu]]); }
 function finish() {
-  mode = 'done'; Snd.hurry = false; const i = G.i, up = G.trees.filter(q => !q.burn).length, tt = G.trees.length;
+  mode = 'done'; Snd.hurry = false; track((G.won ? 'win-' : 'lose-') + lvSlug(G.i) + (G.won ? '' : '-' + G.why)); const i = G.i, up = G.trees.filter(q => !q.burn).length, tt = G.trees.length;
   if (!G.won) return card(`<h2>${esc(S('loseT'))}</h2><p>${esc(S({ time: 'loseTime', vip: 'loseVip', trees: 'loseTrees' }[G.why]))}</p><p><b>${esc(S('loseN')(G.got, G.L.balls))}</b></p>`, [[S('again'), () => brief(i)], [S('back'), menu]]);
   const st = 1 + (up === tt) + (G.t >= G.L.time * .25); const brag = i === MAIN - 1 ? S('shareEnd') : S('shareWin')(lvText(i)[0], Math.ceil(G.t)); if (i < MAIN) { store.stars[i] = Math.max(store.stars[i] || 0, st); save(); } const stat = `<p>${esc(S('stat')(Math.ceil(G.t), up, tt, G.hits))}</p>${G.street.length ? `<p>${esc(S('street')(G.street.filter(q => !q.broken).length, G.street.length))}</p>` : ''}`;
   if (i >= MAIN) card(`<h2>${esc(S('winT'))}</h2>${starRow(st)}<p>${esc(S('winP')[i])}</p>${stat}`, [[S('other'), () => brief(MAIN + (i - MAIN + 1) % (LEVELS.length - MAIN))], [S('again'), () => brief(i)], [S('back'), menu]]);
@@ -309,14 +318,14 @@ function finish() {
 function labels() {
   document.documentElement.lang = LANG; document.documentElement.dir = S('dir'); document.title = S('title'); document.querySelectorAll('[data-t]').forEach(e => e.textContent = S(e.dataset.t)); $('snd2').textContent = S(Snd.on ? 'sndOn' : 'sndOff'); $('wave').style.opacity = Snd.on ? 1 : .15; $('snd').setAttribute('aria-label', S('sound')); $('pause').setAttribute('aria-label', S('pause')); $('levels').setAttribute('aria-label', S('pickLevel'));
   if ($('share')) shareBar($('share'), S('shareMsg'));
-  const done = LEVELS.findIndex((_, i) => !store.stars[i]), max = Math.min(done, MAIN - 1); if (pick < MAIN || pick >= LEVELS.length) pick = Math.min(pick, max);
+  const done = LEVELS.findIndex((_, i) => !store.stars[i]), max = done < 0 ? MAIN - 1 : Math.min(done, MAIN - 1); if (pick < MAIN || pick >= LEVELS.length) pick = Math.min(pick, max);
   const btn = i => `<button data-i="${i}" aria-pressed="${i === pick}" ${i > max && i < MAIN && !store.stars[i] ? 'disabled' : ''}>${esc(lvText(i)[0])}${i < MAIN ? `<span>${store.stars[i] ? '★'.repeat(store.stars[i]) : ''}</span>` : ''}</button>`, all = LEVELS.map((_, i) => btn(i));
   $('levels').innerHTML = all.slice(0, MAIN).join(''); $('trials').innerHTML = `<b>${esc(S('trialT'))}</b>` + all.slice(MAIN).join(''); $('trials').hidden = all.length <= MAIN;
 }
 $('levels').onclick = $('trials').onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled) { pick = +b.dataset.i; labels(); document.querySelector(`[data-i="${pick}"]`).focus(); } };
 function icon(k) { const c = mk(96, 96), g = c.getContext('2d'); g.scale(2, 2); drawItem(g, { k, x: 23, y: 40 }, 0); return c.toDataURL(); }
 const guide = () => `<h3>${esc(S('itemsT'))}</h3><ul class="items">${S('itemsL').map(r => `<li><img src="${icon(r[0])}" alt=""><span><b>${esc(r[1])}</b>${esc(r[2])}</span></li>`).join('')}</ul><p>${esc(S('itemsCB'))}</p>`;
-$('play').onclick = () => brief(pick); $('how').onclick = () => card(`<h2>${esc(S('howT'))}</h2><dl>${S('howL').map(r => `<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl>${guide()}`, [[S('ok'), () => { }]], true);
+$('play').onclick = () => { track('play'); brief(pick); }; $('how').onclick = () => card(`<h2>${esc(S('howT'))}</h2><dl>${S('howL').map(r => `<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl>${guide()}`, [[S('ok'), () => { }]], true);
 $('snd').onclick = $('snd2').onclick = () => { Snd.start(); Snd.set(!Snd.on); store.mute = !Snd.on; save(); labels(); document.activeElement?.blur(); };
 $('lang').onclick = () => { LANG = LANG === 'en' ? 'ar' : 'en'; EGG = LANG === 'ar'; store.lang = LANG; save(); labels(); };
 $('cb').onchange = () => { CB = $('cb').checked; store.cb = CB; save(); };
