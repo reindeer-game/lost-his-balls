@@ -15,7 +15,7 @@ store.stars ||= [];
 // v2 slotted Bliss Street and Mar Mikhael in as levels 4 and 5: move older Corniche and Raouché stars along
 if (!store.v) { const s = store.stars; if (s.length > 3) store.stars = [s[0], s[1], s[2], 0, 0, s[3] || 0, s[4] || 0]; store.v = 2; save(); }
 let G = null, mode = 'title', pick = 0, T = 0, VW, VH, DPR, Z, lightC = mk(8, 8), lg = lightC.getContext('2d');
-const keys = {}, mouse = { x: 0, y: 0, at: -9 }, stick = { id: null, x: 0, y: 0, dx: 0, dy: 0 };
+const keys = {}, stick = { id: null, x: 0, y: 0, dx: 0, dy: 0 };
 const RANGE = 340, HALF = .4, CELL = 40, hyp = Math.hypot, clamp = (v, a, b) => v < a ? a : v > b ? b : v, any = a => a[Math.random() * a.length | 0];
 
 function resize() { DPR = Math.min(devicePixelRatio || 1, 2); VW = innerWidth; VH = innerHeight; cv.width = VW * DPR; cv.height = VH * DPR; Z = clamp(Math.sqrt(VW * VH / (1120 * 700)), .72, 2.2); lightC.width = Math.ceil(VW / 2); lightC.height = Math.ceil(VH / 2); }
@@ -104,7 +104,7 @@ function step(dt) {
   if (P.stun > 0) { P.stun -= dt; slide(P, P.vx * dt, P.vy * dt, 14); P.vx *= .9; P.vy *= .9; }
   else if (P.dash > 0) { P.dash -= dt; P.move = true; slide(P, Math.cos(P.da) * 640 * dt, Math.sin(P.da) * 640 * dt, 14); }
   else if (mx || my) { P.move = true; const v = 215 * (P.fast > 0 ? 1.35 : 1); slide(P, mx * v * dt, my * v * dt, 14); }
-  let want = P.aim; if (T - mouse.at < 2.5 && !touch) want = Math.atan2(mouse.y / Z + G.cy - (P.y - 24), mouse.x / Z + G.cx - P.x); else if (mx || my) want = Math.atan2(my, mx);
+  let want = P.aim; if (mx || my) want = Math.atan2(my, mx);
   const da = Math.atan2(Math.sin(want - P.aim), Math.cos(want - P.aim)); P.aim += da * Math.min(1, dt * 13); if (Math.abs(Math.cos(P.aim)) > .12 && P.dash <= 0) P.face = Math.cos(P.aim) > 0 ? 1 : -1;
 
   // light reveals hiding spots
@@ -326,8 +326,8 @@ $('pause').onclick = pause; $('butt').addEventListener('pointerdown', e => { e.p
 let touch = false;
 addEventListener('keydown', e => { if (e.code === 'Escape' || e.code === 'KeyP') { if (mode === 'play') pause(); else if (mode === 'pause' && !$('card').hidden) $('card').querySelector('.go').click(); return; } if (e.code === 'KeyM') return $('snd').click(); if (mode !== 'play') return; keys[e.code] = 1; if (/Arrow|Space/.test(e.code)) e.preventDefault(); if (e.code === 'Space' && !e.repeat) dash(); });
 addEventListener('keyup', e => { keys[e.code] = 0; }); addEventListener('blur', () => { for (const k in keys) keys[k] = 0; pause(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); Snd.ctx?.suspend(); } else Snd.ctx?.resume(); });
-cv.addEventListener('pointerdown', e => { if (mode !== 'play') return; if (e.pointerType === 'mouse') { mouse.x = e.clientX; mouse.y = e.clientY; mouse.at = T; dash(); return; } touch = true; document.body.classList.add('touch'); if (stick.id === null) { stick.id = e.pointerId; stick.x = e.clientX; stick.y = e.clientY; stick.dx = stick.dy = 0; try { cv.setPointerCapture(e.pointerId); } catch { } } else dash(); });
-addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { if (Math.abs(e.movementX) + Math.abs(e.movementY) > 0) { mouse.x = e.clientX; mouse.y = e.clientY; mouse.at = T; } } else if (e.pointerId === stick.id) { let x = e.clientX - stick.x, y = e.clientY - stick.y; const d = hyp(x, y); if (d < 8) { stick.dx = stick.dy = 0; return; } const m = Math.min(1, d / 46); stick.dx = x / d * m; stick.dy = y / d * m; } });
+cv.addEventListener('pointerdown', e => { if (mode !== 'play') return; if (e.pointerType === 'mouse') return dash(); touch = true; document.body.classList.add('touch'); if (stick.id === null) { stick.id = e.pointerId; stick.x = e.clientX; stick.y = e.clientY; stick.dx = stick.dy = 0; try { cv.setPointerCapture(e.pointerId); } catch { } } else dash(); });
+addEventListener('pointermove', e => { if (e.pointerId === stick.id) { let x = e.clientX - stick.x, y = e.clientY - stick.y; const d = hyp(x, y); if (d < 8) { stick.dx = stick.dy = 0; return; } const m = Math.min(1, d / 46); stick.dx = x / d * m; stick.dy = y / d * m; } });
 for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (e.pointerId === stick.id) { stick.id = null; stick.dx = stick.dy = 0; } });
 cv.addEventListener('contextmenu', e => e.preventDefault());
 if (matchMedia('(pointer:coarse)').matches) { touch = true; document.body.classList.add('touch'); }
