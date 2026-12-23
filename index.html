@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Help Rudolf Find His Balls</title>
+<meta name="description" content="Rudolf has lost his balls in Beirut. Find them with his glowing nose before the henchmen burn the Christmas and olive trees.">
+<meta name="referrer" content="no-referrer">
+<meta name="game-url" content="https://reindeer-game.github.io/lost-his-balls/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Help Rudolf Find His Balls">
+<meta property="og:description" content="Rudolf has lost his balls in Beirut. Can you find them in time?">
+<meta property="og:url" content="https://reindeer-game.github.io/lost-his-balls/">
+<meta property="og:image" content="https://reindeer-game.github.io/lost-his-balls/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Rudolf flying over Beirut's Pigeon Rocks at night, his nose lighting them up.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;900&family=Lalezar&family=Lobster&display=swap">
+<style>
+:root{color-scheme:dark;--gold:#ffd25a;--gold2:#e89a2b;--ink:#fff3d6;--night:#0a1534;--sea:#12305a;--red:#c9252d}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:var(--night);color:var(--ink);font:500 16px/1.45 Cairo,"Avenir Next",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:44px;touch-action:manipulation}
+button:focus-visible,label:focus-within{outline:3px solid #fff;outline-offset:3px}
+[hidden]{display:none!important}
+h1,h2{font-family:Lobster,"Snell Roundhand","Brush Script MT",cursive;font-weight:400;margin:0;line-height:1.05;color:var(--gold);text-wrap:balance}
+.go{background:var(--red);color:#fff;font-weight:900;font-size:20px;padding:10px 34px;border-radius:14px;box-shadow:0 5px 0 #7c1218}
+.go:hover{background:#dc343c}.go:active{transform:translateY(4px);box-shadow:0 1px 0 #7c1218}
+.alt{background:#1d3b6e;border-radius:12px;padding:8px 18px;font-weight:700}
+.alt:hover{background:#28508f}
+.row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center}
+.share{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;font-size:14px}
+.share b{color:var(--gold)}
+.share a,.share button{display:inline-flex;align-items:center;min-height:44px;padding:4px 14px;border-radius:12px;font-size:14px;font-weight:700;color:#fff;text-decoration:none;background:#1d3b6e}
+.share a:hover,.share button:hover{filter:brightness(1.18)}
+.share a:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.share .wa{background:#11734a}.share .tg{background:#1a6f9f}.share .fb{background:#1a5fc4}.share .x{background:#000}
+html[lang=ar] h1,html[lang=ar] h2{font-family:Lalezar,Cairo,sans-serif;line-height:1.25}
+/* title */
+#title{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;padding:max(3.5vh,env(safe-area-inset-top)) 16px max(18px,env(safe-area-inset-bottom));pointer-events:none;overflow:auto}
+#title>*{pointer-events:auto}
+#title h1{font-size:clamp(36px,6.4vw,76px);text-shadow:0 3px 0 #6b3a08,0 0 34px #ffb43066}
+#title p{margin:8px auto 0;max-width:34em;text-shadow:0 1px 6px #000}
+.dock{width:min(760px,100%);background:#0b1a3df0;border-radius:22px;padding:18px;display:grid;gap:14px}
+#levels{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+#levels button{background:#173261;border-radius:12px;padding:8px 4px;font-size:14px;line-height:1.2;font-weight:700}
+#levels button:hover{background:#28508f}
+#levels button[aria-pressed=true]{background:var(--gold);color:#2b1a00}
+#trials{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center}
+#trials b{font-size:14px;color:var(--gold)}
+#trials button{background:#2a8a57;border-radius:12px;padding:6px 16px;font-size:15px;font-weight:700}
+#trials button:hover{background:#33a368}
+#trials button[aria-pressed=true]{background:var(--gold);color:#2b1a00}
+#levels button:disabled{background:#0f2145;color:#8794b3;cursor:not-allowed}
+#levels span{display:block;font-size:15px;letter-spacing:2px;min-height:1.2em}
+.mode{display:flex;gap:12px;align-items:center;text-align:start;cursor:pointer;background:#173261;border-radius:14px;padding:10px 14px;font-size:14px;line-height:1.35}
+.mode b{display:block;font-size:16px}
+.mode input{appearance:none;flex:none;width:52px;height:30px;border-radius:15px;background:#46587f;position:relative;margin:0;cursor:pointer}
+.mode input::after{content:"";position:absolute;width:24px;height:24px;border-radius:50%;background:#ffd25a;left:3px;top:3px;transition:transform .15s,background .15s}
+.mode input:checked{background:#c9252d}.mode input:checked::after{transform:translateX(22px)}html[dir=rtl] .mode input::after{left:auto;right:3px}html[dir=rtl] .mode input:checked::after{transform:translateX(-22px)}
+/* hud */
+#hud{position:fixed;inset:0;pointer-events:none;padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 12px max(14px,env(safe-area-inset-left))}
+#hud .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.chip{background:#081331d9;border-radius:14px;padding:7px 13px}
+#balls{display:flex;gap:5px;flex-wrap:wrap;margin-top:2px}
+#balls i{width:20px;height:20px;border-radius:50%;background:#26365f;box-shadow:inset 0 0 0 2px #52648f}
+#balls i.on{background:radial-gradient(circle at 35% 30%,#fff,var(--gold) 35%,var(--gold2));box-shadow:none}
+#hud .top>div>.chip{width:fit-content}
+#pow{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+#pow span{display:flex;align-items:center;gap:2px;background:#081331d9;border-radius:12px;padding:2px 10px 2px 4px;font-weight:900;font-size:16px;font-variant-numeric:tabular-nums}
+#pow img{width:32px;height:32px}
+#place{font-weight:700;font-size:14px}
+#clock{font-weight:900;font-size:34px;line-height:1.1;font-variant-numeric:tabular-nums;text-align:center}
+#clock.low{color:#ff6a5e}
+#warm{width:clamp(96px,17vw,190px);height:9px;border-radius:5px;background:#26365f;overflow:hidden;margin:4px auto 3px}
+#warm i{display:block;height:100%;width:0;background:linear-gradient(90deg,#5ea0ff,#ff9a3c,#ff3b2e)}
+#warmt{font-size:13px;text-align:center;line-height:1.2}
+#trees{display:flex;gap:4px;justify-content:flex-end;margin-top:6px}
+#trees svg{width:22px;height:24px}
+.tools{display:flex;gap:6px;pointer-events:auto;justify-content:flex-end}
+.tools button{width:44px;background:#081331d9;border-radius:12px;padding:0;display:grid;place-items:center}
+.tools svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#toast{position:absolute;left:50%;direction:inherit;bottom:max(26px,env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:min(560px,calc(100% - 28px));background:#fff3d6;color:#2a1608;font-weight:700;padding:9px 18px;border-radius:16px;text-align:center;opacity:0;transition:opacity .2s}
+#toast.show{opacity:1}
+#butt{position:absolute;right:max(22px,env(safe-area-inset-right));bottom:max(34px,env(safe-area-inset-bottom));width:92px;height:92px;border-radius:50%;background:var(--red);font-weight:900;font-size:15px;line-height:1.1;pointer-events:auto;box-shadow:0 5px 0 #7c1218;display:none}
+#butt:active{transform:translateY(4px);box-shadow:none}
+.touch #butt{display:block}.touch #toast{bottom:150px}
+/* cards */
+#card{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:#050b1fb8;overflow:auto}
+#card>div{width:min(560px,100%);background:#10244c;border-radius:24px;padding:26px clamp(18px,5vw,38px);text-align:center;display:grid;gap:14px;justify-items:center}
+#card h2{font-size:clamp(32px,6vw,46px)}
+#card p{margin:0;max-width:36em}
+#card img{width:100%;border-radius:14px;display:block}
+#card .stars{font-size:40px;line-height:1;color:var(--gold);letter-spacing:6px}
+#card dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;text-align:start;font-size:15px}
+#card dt{font-weight:900;color:var(--gold)}#card dd{margin:0}
+#card h3{margin:6px 0 0;font-size:20px;color:var(--gold);line-height:1.3}
+#card .items{list-style:none;margin:0;padding:0;width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:8px;text-align:start;font-size:15px;line-height:1.35}
+#card .items li{display:flex;align-items:center;gap:12px;background:#1d3b6e;border-radius:14px;padding:6px 12px}
+#card .items img{width:48px;height:48px;flex:none;border-radius:0}
+#card .items b{display:block}
+#card.wide>div{width:min(860px,100%)}
+@media(max-width:560px){#levels{grid-template-columns:repeat(4,minmax(0,1fr))}#levels button{font-size:13px;padding:6px 2px}.dock{padding:12px;gap:10px}#title p{font-size:15px}#clock{font-size:28px}.chip{padding:6px 9px}#balls i{width:16px;height:16px}#place{font-size:13px}}
+@media(max-width:560px){.share{gap:6px}.share b{flex-basis:100%;text-align:center;line-height:1.2}.share a,.share button{padding:4px 9px;font-size:12.5px}.share.nat .tg,.share.nat .x{display:none}}
+@media(max-height:560px){#title h1{font-size:32px}.dock{gap:8px;padding:10px}#title p{display:none}#card>div{padding:14px 20px;gap:8px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Game view"></canvas>
+
+<section id="title">
+  <header>
+    <h1 data-t="title">Help Rudolf Find His Balls</h1>
+    <p data-t="intro">He had a full set this morning. Find them with his glowing nose before the henchmen burn Beirut's Christmas and olive trees.</p>
+  </header>
+  <div class="dock">
+    <div id="levels" role="group" aria-label="Choose a level"></div>
+    <div id="trials" role="group"></div>
+    <label class="mode" for="cb"><input type="checkbox" id="cb"><span><b data-t="cbT">Handicap mode: colour-blind Rudolf</b><span data-t="cbD">He can't see yellow, so henchmen in yellow suits are nearly invisible and catch him by surprise.</span></span></label>
+    <div class="row"><button class="go" id="play" data-t="play">Start searching</button><button class="alt" id="how" data-t="how">How to play</button><button class="alt" id="snd2">Sound: on</button><button class="alt" id="lang" data-t="lang">العربية</button></div>
+    <div class="share" id="share"></div>
+  </div>
+</section>
+
+<section id="hud" hidden>
+  <div class="top">
+    <div><div class="chip"><div id="place"></div><div id="balls" role="img"></div></div><div id="pow"></div></div>
+    <div class="chip"><div id="clock">1:30</div><div id="warm"><i></i></div><div id="warmt">Cold</div></div>
+    <div><div class="tools">
+      <button id="snd" aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="wave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a9 9 0 0 1 0 12"/></svg></button>
+      <button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></div>
+      <div id="trees" role="img"></div></div>
+  </div>
+  <div id="toast" role="status"></div>
+  <button id="butt" data-t="butt">Headbutt</button>
+</section>
+
+<section id="card" hidden role="dialog" aria-modal="true"><div></div></section>
+
+<script src="js/levels.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/art.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
