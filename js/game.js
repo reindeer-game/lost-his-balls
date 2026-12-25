@@ -262,7 +262,7 @@ function render() {
   g.globalCompositeOperation = 'source-over';
   for (const p of G.parts) { g.globalAlpha = Math.min(1, p.t * 2); ell(g, p.x, p.y, p.r, p.r, p.c); } g.globalAlpha = 1;
   g.textAlign = 'center'; g.lineJoin = 'round'; const say = (s, x, y, z, c) => { g.font = `900 ${z}px Cairo,sans-serif`; g.lineWidth = 5; g.strokeStyle = '#0a1534'; g.strokeText(s, x, y); g.fillStyle = c; g.fillText(s, x, y); };
-  for (const h of G.crew) if (h.bang > 0) say('!', h.x, h.y - (h.c === 'boss' ? 116 : 82), 30, '#ff6a5e'); for (const f of G.floats) { g.globalAlpha = Math.min(1, f.t * 2); say(f.s, f.x, f.y, 24, f.c); g.globalAlpha = 1; }
+  for (const h of G.crew) if (h.bang > 0) say('!', h.x, h.y - (h.c === 'boss' ? 116 : 82), 30, '#ff6a5e'); const soft = document.body.classList.contains('touch'); for (const f of G.floats) { g.globalAlpha = Math.min(1, f.t * 2) * (soft ? .6 : 1); say(f.s, f.x, f.y, soft ? 20 : 24, f.c); g.globalAlpha = 1; }
   for (const q of G.trees) if (q.fuse && !q.burn) { const y = q.y - 132 * (q.d[0] === 'xmas' ? q.d[3] : .8); box(g, q.x - 32, y, 64, 11, '#0a1534', 5); box(g, q.x - 30, y + 2, 60 * q.fuse, 7, '#ff4a3c', 4); }
   for (const q of G.street) if ((q.dmg > 0 && !q.broken) || q.fix > 0) { const y = q.y - (q.k === 'bench' || q.k === 'planter' ? 58 : 120); box(g, q.x - 28, y, 56, 11, '#0a1534', 5); box(g, q.x - 26, y + 2, 52 * (q.broken ? q.fix : q.dmg), 7, q.broken ? '#5fd48a' : '#ff9a3c', 4); }
   // edge arrows to trees being lit
